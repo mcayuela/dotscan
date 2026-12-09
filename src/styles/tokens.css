@@ -1,0 +1,85 @@
+/*
+ * DotScan · tokens de disseny
+ * Extrets de les referències (icona i bàner):
+ *  - Groc gira-sol (#FCC91E) amb degradat càlid cap a ambre (#F5A80B → #E8930A) i un brill crema (#FFF4D6).
+ *  - Superfícies blanques i crema, molta llum; text gairebé negre (#1E1E1E) com al bàner.
+ *  - Accent plata del cercle de la lupa (#C9CED4) per a detalls secundaris.
+ *  - Formes "squircle" molt arrodonides (≈23% del costat a la icona) → radis grans de 20–32 px.
+ *  - Tipografia arrodonida i molt pesant per a títols (Nunito 800–900), regular per al cos.
+ *  - Ombres suaus i càlides (ambre) i una capa de brill blanc a dalt.
+ */
+:root {
+  --font-ui: "Nunito Variable", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-reading: var(--font-ui);
+  --font-braille: "Segoe UI Symbol", "Apple Braille", "DejaVu Sans", sans-serif;
+
+  /* Marca */
+  --brand-50: #fff9e8;
+  --brand-100: #fff1c7;
+  --brand-200: #ffe38a;
+  --brand-300: #fdd54d;
+  --brand-400: #fcc91e; /* groc principal */
+  --brand-500: #f5a80b; /* ambre */
+  --brand-600: #e8930a;
+  --brand-700: #9a5b00;
+  --brand-800: #6b4000; /* text sobre clar: 9,9:1 sobre blanc */
+  --silver: #c9ced4;
+
+  /* Superfícies i text (mode estàndard) */
+  --bg: #fffcf4;
+  --surface: #ffffff;
+  --surface-2: #fff7e2;
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --ink: #1e1e1e;
+  --ink-2: #3d3a33;
+  --muted: #4a4538; /* ≥ 8,9:1 sobre blanc i crema */
+  --line: #efe5c8;
+  --line-strong: #d9c58f;
+  --on-brand: #1e1e1e;
+
+  /* Estats */
+  --ok: #0f5528;
+  --ok-bg: #e5f5ea;
+  --warn: #6b4000;
+  --warn-bg: #fff1d6;
+  --bad: #9b1c13;
+  --bad-bg: #fdeceb;
+
+  /* Focus: anell fosc amb halo groc (visible sobre clar i sobre groc) */
+  --focus-ring: #1e1e1e;
+  --focus-halo: #fcc91e;
+  --focus-width: 3px;
+
+  /* Forma */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 18px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+  --r-pill: 999px;
+  --border-w: 1px;
+
+  /* Elevació */
+  --shadow-1: 0 1px 2px rgba(80, 50, 0, 0.06), 0 6px 16px -8px rgba(80, 50, 0, 0.12);
+  --shadow-2: 0 2px 6px rgba(80, 50, 0, 0.06), 0 18px 40px -18px rgba(232, 147, 10, 0.45);
+  --shadow-brand: 0 10px 24px -10px rgba(232, 147, 10, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --grad-brand: linear-gradient(135deg, #fdd54d 0%, #fcc91e 38%, #f5a80b 100%);
+  --grad-glow: radial-gradient(120% 120% at 100% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 249, 232, 0.6) 35%, transparent 60%);
+
+  /* Espai i mida */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --target: 44px;
+  --nav-h: 72px;
+  --top-h: 68px;
+  --line-height: 1.5;
+  --letter-spacing: 0;
+  --word-spacing: 0;
+
+  --font-scale: 1;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

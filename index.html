@@ -1,11 +1,26 @@
 <!doctype html>
-<html lang="ca">
+<html lang="ca" data-mode="standard" data-theme="brand" data-motion="on">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5b301" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fcc91e" />
+    <meta name="description" content="DotScan: lector de Braille de 6 punts per OCR, amb lectura en veu alta en català, castellà i anglès." />
     <title>DotScan</title>
-    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <script>
+      // Aplica el mode accessible abans del primer pintat (evita un parpelleig de colors).
+      try {
+        var a = JSON.parse(localStorage.getItem("dotscan.a11y.v1") || "{}");
+        if (a.accessibleMode) {
+          var r = document.documentElement;
+          r.dataset.mode = "accessible";
+          r.dataset.theme = a.theme || "yellow-black";
+          r.dataset.motion = "off";
+          r.style.setProperty("--font-scale", String(Math.max(a.fontScale || 1, 1.3)));
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
