@@ -36,6 +36,9 @@ if (-not (Test-Path ".venv")) { & $py -m venv .venv }
 $vpy = "$PWD\.venv\Scripts\python.exe"
 & $vpy -m pip install --upgrade pip
 & $vpy -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+# albumentations 0.4.5 es compila amb setuptools antic (les versions noves no tenen pkg_resources)
+& $vpy -m pip install "setuptools<70" wheel
+& $vpy -m pip install --no-build-isolation albumentations==0.4.5
 & $vpy -m pip install -r requirements.txt
 
 if (-not (Test-Path "AngelinaReader\.git")) {
@@ -44,7 +47,19 @@ if (-not (Test-Path "AngelinaReader\.git")) {
 $w = "AngelinaReader\weights\model.t7"
 if (-not (Test-Path $w) -or (Get-Item $w).Length -eq 0) {
   Write-Host "Descarregant pesos del model ..." -ForegroundColor Yellow
-  Invoke-WebRequest "http://ovdv.ru/files/retina_chars_eced60.clr.008" -OutFile $w
+  $urls = @(
+    "http://ovdv.ru/files/retina_chars_eced60.clr.008",
+    "http://angelina-reader.ovdv.ru/retina_chars_eced60.clr.008"
+  )
+  foreach ($u in $urls) {
+    try { Invoke-WebRequest $u -OutFile $w; if ((Get-Item $w).Length -gt 1MB) { break } } catch { Write-Host "  no disponible: $u" }
+    Remove-Item $w -ErrorAction SilentlyContinue
+  }
+}
+if (-not (Test-Path $w)) {
+  Write-Host "`nNO s'han pogut descarregar els pesos del model." -ForegroundColor Red
+  Write-Host "Copia el fitxer del model a: $PSScriptRoot\obr-service\$w" -ForegroundColor Red
+  Write-Host "(l'app s'arrencarà igualment, però el servei OBR donarà 503 fins que hi sigui)`n" -ForegroundColor Red
 }
 
 # --- App web ---
