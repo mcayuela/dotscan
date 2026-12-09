@@ -280,7 +280,7 @@ export function textToBraille(text: string, lang: Lang): string {
     }
 
     // Cometes rectes: obertura a començament de paraula, tancament la resta.
-    if (ch === '"' && lang === "en") {
+    if (ch === '"') {
       const prev = chars[i - 1];
       out.push(...(c.cellsByChar.get(!prev || /\s/.test(prev) ? "“" : "”") ?? []));
       continue;

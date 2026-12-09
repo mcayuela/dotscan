@@ -64,12 +64,13 @@ describe("números", () => {
   it("decimals", () => {
     expect(translateBraille("⠼⠉⠂⠁⠙", "ca")).toBe("3,14");
     expect(translateBraille("⠼⠉⠲⠁⠙", "en")).toBe("3.14");
+    expect(translateBraille("⠼⠁⠄⠚⠚⠚", "ca")).toBe("1.000");
   });
 });
 
 describe("català", () => {
   it("accents oberts i tancats", () => {
-    expect(translateBraille("⠷⠮⠿⠌⠬⠹⠾", "ca")).toBe("àèéíòóú");
+    expect(translateBraille("⠷⠮⠿⠌⠬⠪⠾", "ca")).toBe("àèéíòóú");
   });
   it("dièresi i ç", () => {
     expect(translateBraille("⠻⠳⠯", "ca")).toBe("ïüç");
@@ -78,16 +79,35 @@ describe("català", () => {
     expect(translateBraille("⠉⠑⠇⠐⠇⠥⠇⠁", "ca")).toBe("cel·lula");
   });
   it("apòstrof entre lletres i punt final", () => {
-    expect(translateBraille("⠇⠄⠓⠕⠍⠑⠲", "ca")).toBe("l'home.");
+    expect(translateBraille("⠇⠄⠓⠕⠍⠑⠄", "ca")).toBe("l'home.");
     expect(translateBraille("⠙⠄⠁⠊⠛⠥⠁", "ca")).toBe("d'aigua");
     expect(translateBraille("⠁⠃⠄⠀⠁", "ca")).toBe("ab. a"); // ⠄ no precedeix lletra → punt
   });
   it("guionet i puntuació", () => {
-    expect(translateBraille("⠙⠊⠛⠥⠑⠍⠤⠇⠕⠂⠀⠎⠊⠲", "ca")).toBe("diguem-lo, si.");
-    expect(translateBraille("⠠⠍⠑⠎⠲⠀⠁⠇⠇⠁⠖", "ca")).toBe("Mes. alla!");
+    expect(translateBraille("⠙⠊⠛⠥⠑⠍⠤⠇⠕⠂⠀⠎⠊⠄", "ca")).toBe("diguem-lo, si.");
+    expect(translateBraille("⠠⠍⠑⠎⠄⠀⠁⠇⠇⠁⠖", "ca")).toBe("Mes. alla!");
   });
   it("interrogació sense signe d'obertura", () => {
     expect(translateBraille("⠠⠟⠥⠊⠢", "ca")).toBe("Qui?");
+  });
+});
+
+describe("targeta oficial «Alfabet Braille» d'ONCE (català)", () => {
+  it("alfabet, accents, ç, w i l·l", () => {
+    expect(translateBraille("⠁⠃⠉⠙⠑⠋⠛⠓⠊⠚", "ca")).toBe("abcdefghij");
+    expect(translateBraille("⠅⠇⠍⠝⠕⠏⠟⠗⠎⠞", "ca")).toBe("klmnopqrst");
+    expect(translateBraille("⠥⠧⠭⠽⠵", "ca")).toBe("uvxyz");
+    expect(translateBraille("⠇⠐⠇⠀⠯⠀⠺", "ca")).toBe("l·l ç w");
+    // à é è í ó ò ú ï ü
+    expect(translateBraille("⠷⠿⠮⠌⠪⠬⠾⠻⠳", "ca")).toBe("àéèíóòúïü");
+  });
+  it("puntuació de la targeta: , ; : . ? ! “ ” ( ) - ' i signes de majúscula i número", () => {
+    expect(translateBraille("⠂⠆⠒⠄⠢⠖", "ca")).toBe(",;:.?!");
+    expect(translateBraille("⠦⠁⠴⠀⠣⠁⠜", "ca")).toBe("“a” (a)");
+    expect(translateBraille("⠨⠁", "ca")).toBe("A"); // maj.
+    expect(translateBraille("⠼⠁⠃", "ca")).toBe("12"); // núm.
+    expect(translateBraille("⠁⠤⠃", "ca")).toBe("a-b"); // guió
+    expect(translateBraille("⠙⠄⠁", "ca")).toBe("d'a"); // apòstrof
   });
 });
 
@@ -104,7 +124,7 @@ describe("castellà", () => {
   });
   it("puntuació", () => {
     expect(translateBraille("⠁⠂⠀⠃⠆⠀⠉⠒⠀⠙⠄", "es")).toBe("a, b; c: d.");
-    expect(translateBraille("⠦⠁⠴⠀⠶⠃⠶", "es")).toBe('(a) "b"');
+    expect(translateBraille("⠣⠁⠜⠀⠦⠃⠴", "es")).toBe("(a) “b”");
   });
 });
 

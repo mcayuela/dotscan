@@ -3,6 +3,9 @@
  * de manera que es pugui revisar/ajustar fàcilment contra el document oficial
  * (ONCE / CBE) sense tocar la lògica del traductor.
  *
+ * Catalana: verificada contra la targeta oficial «Alfabet Braille» d'ONCE (grup social).
+ * Castellana: mateix codi ONCE; accents/ñ estàndard, signes de puntuació com a la targeta.
+ *
  * Notació: cada cel·la s'escriu com a llista de punts ("125" = punts 1,2,5 = ⠓).
  * Una seqüència de diverses cel·les s'escriu separada per "/" (p. ex. "5/126").
  */
@@ -54,7 +57,7 @@ const ES: LangTable = {
   ],
   punct: [
     [",", "2"], [";", "23"], [":", "25"], [".", "3"],
-    ["(", "236"], [")", "356"], ['"', "2356"], ["-", "36"],
+    ["(", "126"], [")", "345"], ["“", "236"], ["”", "356"], ["-", "36"],
     ["*", "35"],
   ],
   paired: [["26", "¿", "?"], ["235", "¡", "!"]],
@@ -67,18 +70,19 @@ const CA: LangTable = {
   letters: [
     ...BASE,
     ["à", "12356"], ["è", "2346"], ["é", "123456"], ["í", "34"], ["ò", "346"],
-    ["ó", "1456"], ["ú", "23456"], ["ï", "12456"], ["ü", "1256"], ["ç", "12346"],
+    ["ó", "246"], ["ú", "23456"], ["ï", "12456"], ["ü", "1256"], ["ç", "12346"],
   ],
   punct: [
-    [",", "2"], [";", "23"], [":", "25"], [".", "256"], ["'", "3"],
+    [",", "2"], [";", "23"], [":", "25"], [".", "3"], ["'", "3"],
     ["?", "26"], ["!", "235"],
-    ["(", "236"], [")", "356"], ['"', "2356"], ["-", "36"],
+    ["(", "126"], [")", "345"], ["“", "236"], ["”", "356"], ["-", "36"],
     ["*", "35"],
     // punt volat (l·l, ela geminada): lletra + cel·la de punt 5 + lletra
     ["·", "5"],
   ],
   paired: [],
   capital: ["46", "6"],
+  // El punt i l'apòstrof comparteixen cel·la (punt 3): apòstrof entre lletres, punt a la resta.
   dot3: "contextual",
   numberSeparators: [["2", ","], ["3", "."]],
 };
