@@ -112,9 +112,17 @@ export async function handleScan(request: Request, config: ScanConfig): Promise<
       // Amb les alternatives del detector, corregim amb el lèxic de l'idioma (accents, cel·les
       // confoses amb la seva imatge especular, línies llegides del revés). Si el servei no
       // les envia, es tradueix la lectura tal qual.
-      const braille = l.cells?.length
-        ? cellsToBraille(correctLine(l.cells, lang as Lang, lex).cells)
-        : l.brailleUnicode;
+      let braille = l.brailleUnicode;
+      if (l.cells?.length) {
+        // Lectures a diverses escales: ens quedem amb la que forma més paraules del lèxic.
+        let best: ReturnType<typeof correctLine> | null = null;
+        for (const cells of [l.cells, ...(l.variants ?? [])]) {
+          if (!cells.length) continue;
+          const c = correctLine(cells, lang as Lang, lex);
+          if (!best || c.coverage > best.coverage + 0.02) best = c;
+        }
+        if (best) braille = cellsToBraille(best.cells);
+      }
       return {
         lineIndex: l.lineIndex,
         text: translateBraille(braille, lang as Lang),

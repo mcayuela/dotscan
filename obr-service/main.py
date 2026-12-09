@@ -13,6 +13,7 @@ Variables d'entorn:
     OBR_WEIGHTS      fitxer de pesos (per defecte ./weights/yolov8_braille.pt)
     OBR_CONF         confiança mínima (per defecte 0.15)
     OBR_IMGSZ        mida d'inferència (per defecte 640, la mida d entrenament)
+    OBR_EXTRA_SCALES escales extra (per defecte 800,480); el backend tria la millor lectura per línia
     OBR_DEVICE       'cpu', '0' (GPU)... (per defecte automàtic)
     OBR_MAX_IMAGE_MB mida màxima d'imatge (per defecte 15)
 """
@@ -38,6 +39,9 @@ WEIGHTS = Path(os.environ.get("OBR_WEIGHTS", HERE / "weights" / "yolov8_braille.
 CONF = float(os.environ.get("OBR_CONF", "0.15"))
 ALT_CONF = float(os.environ.get("OBR_ALT_CONF", "0.05"))
 IMGSZ = int(os.environ.get("OBR_IMGSZ", "640"))
+# Escales extra: el model és força sensible a la mida d'inferència; llegir a diverses escales
+# i deixar que el backend triï, línia per línia, la lectura que forma més paraules reals.
+EXTRA_SCALES = [int(x) for x in os.environ.get("OBR_EXTRA_SCALES", "800,480").split(",") if x.strip()]
 DEVICE = os.environ.get("OBR_DEVICE") or None
 MAX_BYTES = int(float(os.environ.get("OBR_MAX_IMAGE_MB", "15")) * 1024 * 1024)
 
@@ -67,13 +71,12 @@ class Recognizer:
             self.model, self.error = None, f"{type(e).__name__}: {e}"
             log.exception("No s'ha pogut carregar el model")
 
-    def detect(self, img: Image.Image) -> dict:
-        assert self.model is not None
+    def _lines_at(self, img: Image.Image, imgsz: int) -> list[dict]:
         with self.lock:
             # NMS per classe i confiança baixa: així per a cada cel·la tenim les alternatives
             # (p. ex. una cel·la i la seva imatge especular, o amb/sense accent).
             res = self.model.predict(
-                img, conf=ALT_CONF, imgsz=IMGSZ, agnostic_nms=False, device=DEVICE, verbose=False
+                img, conf=ALT_CONF, imgsz=imgsz, agnostic_nms=False, device=DEVICE, verbose=False
             )[0]
         names = self.model.names
         boxes = res.boxes
@@ -81,9 +84,34 @@ class Recognizer:
             Cell(mask_from_class_name(str(names[int(c)])), *map(float, xyxy), float(p))
             for xyxy, c, p in zip(boxes.xyxy.tolist(), boxes.cls.tolist(), boxes.conf.tolist())
         ]
-        cells = group_hypotheses(detections, CONF)
         w, h = img.size
-        return {"imageWidth": w, "imageHeight": h, "lines": cells_to_lines(cells, w, h)}
+        return cells_to_lines(group_hypotheses(detections, CONF), w, h)
+
+    def detect(self, img: Image.Image) -> dict:
+        assert self.model is not None
+        lines = self._lines_at(img, IMGSZ)
+        extra = [self._lines_at(img, sz) for sz in EXTRA_SCALES if sz != IMGSZ]
+        for line in lines:
+            line["variants"] = [v for other in extra if (v := _match_line(line, other)) is not None]
+        w, h = img.size
+        return {"imageWidth": w, "imageHeight": h, "lines": lines}
+
+
+def _match_line(line: dict, others: list[dict]) -> list[dict] | None:
+    """Cel·les de la línia d'una altra escala que ocupa el mateix lloc (el solapament vertical
+    i horitzontal més gran), o None."""
+    a = line["boundingBoxPercent"]
+    best, best_score = None, 0.0
+    for o in others:
+        b = o["boundingBoxPercent"]
+        v = min(a["top"] + a["height"], b["top"] + b["height"]) - max(a["top"], b["top"])
+        hz = min(a["left"] + a["width"], b["left"] + b["width"]) - max(a["left"], b["left"])
+        if v <= 0 or hz <= 0:
+            continue
+        score = (v / max(min(a["height"], b["height"]), 1e-6)) * (hz / max(min(a["width"], b["width"]), 1e-6))
+        if v / max(a["height"], 1e-6) > 0.5 and score > best_score and o.get("cells"):
+            best, best_score = o["cells"], score
+    return best
 
 
 recognizer = Recognizer()

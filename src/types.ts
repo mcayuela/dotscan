@@ -23,6 +23,8 @@ export interface DetectedLine {
   brailleUnicode: string;
   boundingBoxPercent: BoundingBoxPercent;
   cells?: DetectedCellInfo[];
+  /** Lectures alternatives de la mateixa línia fetes a altres escales. */
+  variants?: DetectedCellInfo[][];
 }
 
 /** Línia tal com la retorna /api/scan-braille (ja traduïda). */
