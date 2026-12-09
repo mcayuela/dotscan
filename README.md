@@ -18,11 +18,11 @@ Com que es tracta d'una **demo**, l'objectiu actual és validar el flux d'ús, l
 
 ## Com funciona
 
-1. **Captura o pujada d'imatge:** l'usuari carrega una fotografia o en fa una des del dispositiu i inicia el processament manualment.
+1. **Captura o pujada d'imatge:** l'usuari fa una foto amb la càmera en directe (amb una guia de detecció de punts), arrossega o tria una imatge, o prova una pàgina d'exemple. El reconeixement comença en triar la imatge.
 2. **Detecció i traducció (`ca`, `es`, `en`):** el sistema processa la imatge per identificar-ne el contingut en Braille i traduir-lo a català, castellà o anglès.
 3. **Visualització superposada sobre la foto:** sobre la mateixa imatge es poden alternar diferents capes (text detectat, text traduït i Braille) i ajustar-ne l'**opacitat** per continuar veient el relleu del paper a sota.
-4. **Extracció i lectura en veu alta sota demanda:** el text es pot consultar, copiar/extreure i escoltar mitjançant síntesi de veu quan l'usuari ho demani (sense accions automàtiques no sol·licitades).
-5. **Accessibilitat per a baixa visió:** inclou un accés d'accessibilitat que permet activar un mode més adaptat i configurar paràmetres visuals com el color de ressaltat, el color de fons i l'opacitat.
+4. **Extracció i lectura en veu alta:** el text es pot consultar, copiar, baixar (.TXT / .BRF) i escoltar amb síntesi de veu (pausa, repetició, lletrejar, velocitat i to). La lectura automàtica només s'activa amb el **mode accessible** i es pot desactivar als ajustos.
+5. **Mode accessible (Alt + A):** transforma tota la interfície sense recarregar: alt contrast ≥ 7:1 (groc sobre negre, fosc o clar), text 130–200% amb Atkinson Hyperlegible, objectius de 56 px, sense animacions, anuncis per veu dels canvis de pantalla i dels controls en rebre el focus, i sons/vibració de confirmació.
 
 ---
 
@@ -38,22 +38,31 @@ Com que es tracta d'una **demo**, l'objectiu actual és validar el flux d'ús, l
 
 ```
 dotscan/
-├── src/                      Frontend (React + TypeScript, una sola app responsive)
-│   ├── App.tsx               Flux manual: foto → "Processa" → superposició/text/veu
-│   ├── components/           LanguageSelector, ImageInput, ImageOverlay, TextPanel, AccessibilityControls
-│   ├── braille/              Traductor Braille propi: cells.ts, tables.ts (ca/es/en), translate.ts + tests
-│   ├── api.ts, speech.ts, imageUtils.ts, types.ts
-├── server/                   Backend de l'app: POST /api/scan-braille, GET /api/health
-│   ├── scanBraille.ts        Crida el servei OBR i tradueix cada línia
-│   ├── vitePlugin.ts         Munta l'API dins `npm run dev` (un sol procés i port)
-│   └── index.ts              Servidor de producció (`npm run build && npm start`)
-├── obr-service/              Microservei Python (FastAPI) de detecció de Braille
-│   ├── main.py               GET /health, POST /detect (YOLOv8)
-│   ├── lines.py              Cel·les detectades → línies, espais i caixes en %
-│   ├── download_weights.sh   Descarrega i verifica els pesos
-│   └── requirements.txt, Dockerfile
-└── setup-windows.ps1         Instal·la-ho tot i arrenca-ho a Windows
+├── src/                          Frontend (React + TypeScript, una sola app responsive)
+│   ├── App.tsx                   Esquelet: barra superior, navegació, rutes amb càrrega diferida
+│   ├── context/                  AppPrefsContext (idioma, grau, motor) i AccessibilityContext (mode accessible, veu, anuncis)
+│   ├── pages/                    HomePage, CameraScanner, ReaderStudioPage, HistoryPage, SettingsPage
+│   ├── components/               BrailleOverlay, ReaderText, ReaderControls, controls, NavBar, TopBar...
+│   ├── hooks/                    useSpeech, useScanFlow, useHashRoute, useDialog, useHistory...
+│   ├── services/                 obrService (simulat + real), ttsService, historyService, exportService (.BRF), audioCues
+│   ├── i18n/strings.ts           Textos de la interfície en ca/es/en
+│   ├── styles/                   tokens.css (sistema de disseny), app.css, accessible.css
+│   ├── braille/                  Traductor Braille propi: cells.ts, tables.ts (ca/es/en), translate.ts + tests
+│   └── api.ts, imageUtils.ts, types.ts
+├── server/                       Backend de l'app: POST /api/scan-braille, GET /api/health
+├── obr-service/                  Microservei Python (FastAPI) de detecció de Braille
+└── setup-windows.ps1             Instal·la-ho tot i arrenca-ho a Windows
 ```
+
+**Motor de reconeixement (`src/services/obrService.ts`).** Hi ha dos motors amb la mateixa interfície:
+`apiObrService` (crida `/api/scan-braille`, és a dir, el servei OBR real) i `mockObrService` (simulació amb etapes,
+confiances i caixes de cel·les). Per defecte (`auto`) es fa servir el real si `GET /api/health` respon `ok`, i la
+simulació si no. Es pot forçar amb `VITE_OBR_MODE=mock|api|auto` en temps de build o des d'Ajustos. Quan la
+simulació llegeix una foto real, el text és d'exemple i l'estudi ho avisa clarament; les «pàgines d'exemple» es
+generen amb la seva geometria i sí que coincideixen amb la imatge. `VITE_API_BASE` permet apuntar a un backend en un altre origen.
+
+**Historial.** Els escanejos (text, cel·les, confiança i una còpia reduïda de la imatge) es desen a `localStorage`
+d'aquest navegador; si s'omple, primer s'esborren les imatges dels més antics.
 
 **Detector.** Les imatges es processen amb una xarxa neuronal YOLOv8 que detecta cada cel·la de 6 punts i en
 classifica el patró (64 classes = màscara de punts). Pesos: [DotNeuralNet](https://github.com/snoop2head/DotNeuralNet)
@@ -108,8 +117,8 @@ npm run dev -- --host
 ### 3. Provar-ho des del mòbil
 
 Amb el mòbil a la mateixa Wi‑Fi, obre la URL `Network` que mostra Vite (p. ex. `http://192.168.1.20:5173`).
-El botó «Fes una foto» obre la càmera. Nota: algunes versions de navegador només deixen fer servir la càmera
-des d'`https` o `localhost`; si no s'obre, fes servir «Puja una foto» (galeria) o serveix l'app amb HTTPS.
+«Escaneig amb càmera» obre la càmera en directe. Nota: algunes versions de navegador només deixen fer servir la càmera
+des d'`https` o `localhost`; si no s'obre, fes servir «Puja una imatge» (galeria) o serveix l'app amb HTTPS.
 
 ### Proves
 

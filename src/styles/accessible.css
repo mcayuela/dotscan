@@ -1,0 +1,497 @@
+/*
+ * Mode accessible al 100% (WCAG 2.2 AAA, baixa visió i lectors de pantalla).
+ * S'activa amb html[data-mode="accessible"] i un dels temes:
+ *   yellow-black: groc #FFD60A sobre negre (14,7:1), blanc per a text secundari (21:1)
+ *   dark-hc:      blanc sobre negre (21:1), groc per a accents
+ *   light-hc:     negre sobre blanc (21:1), blau fosc #0033A0 per als enllaços (11,9:1)
+ * Sense transparències, ombres, desenfocaments ni animacions; vores de 3 px; objectius ≥ 56×56 px.
+ */
+html[data-mode="accessible"] {
+  --font-ui: "Atkinson Hyperlegible", "Inter", system-ui, sans-serif;
+  --font-reading: var(--font-ui);
+  --line-height: 1.7;
+  --letter-spacing: 0.02em;
+  --word-spacing: 0.08em;
+  --target: 56px;
+  --border-w: 3px;
+  --focus-width: 4px;
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+  --shadow-1: none;
+  --shadow-2: none;
+  --shadow-brand: none;
+  --top-h: 80px;
+  --nav-h: 88px;
+}
+html[data-theme="yellow-black"] {
+  --bg: #000;
+  --surface: #000;
+  --surface-2: #000;
+  --surface-glass: #000;
+  --ink: #ffd60a;
+  --ink-2: #ffffff;
+  --muted: #ffffff;
+  --line: #ffd60a;
+  --line-strong: #ffd60a;
+  --accent: #ffd60a;
+  --on-accent: #000;
+  --link: #ffd60a;
+  --focus-ring: #ffffff;
+  --focus-halo: #000;
+  --hl-bg: #ffffff;
+  --hl-ink: #000;
+  --ok: #7dff9b;
+  --warn: #ffd60a;
+  --bad: #ff9c94;
+  color-scheme: dark;
+}
+html[data-theme="dark-hc"] {
+  --bg: #000;
+  --surface: #000;
+  --surface-2: #000;
+  --surface-glass: #000;
+  --ink: #ffffff;
+  --ink-2: #ffffff;
+  --muted: #ffffff;
+  --line: #ffffff;
+  --line-strong: #ffffff;
+  --accent: #ffd60a;
+  --on-accent: #000;
+  --link: #ffd60a;
+  --focus-ring: #ffd60a;
+  --focus-halo: #000;
+  --hl-bg: #ffd60a;
+  --hl-ink: #000;
+  --ok: #7dff9b;
+  --warn: #ffd60a;
+  --bad: #ff9c94;
+  color-scheme: dark;
+}
+html[data-theme="light-hc"] {
+  --bg: #fff;
+  --surface: #fff;
+  --surface-2: #fff;
+  --surface-glass: #fff;
+  --ink: #000;
+  --ink-2: #000;
+  --muted: #000;
+  --line: #000;
+  --line-strong: #000;
+  --accent: #000;
+  --on-accent: #fff;
+  --link: #0033a0;
+  --focus-ring: #0033a0;
+  --focus-halo: #ffd60a;
+  --hl-bg: #000;
+  --hl-ink: #ffd60a;
+  --ok: #005a1e;
+  --warn: #6b3a00;
+  --bad: #9b0000;
+  color-scheme: light;
+}
+
+/* Sense decoració: ni degradats, ni transparència, ni desenfocament, ni animacions. */
+html[data-mode="accessible"] *,
+html[data-mode="accessible"] *::before,
+html[data-mode="accessible"] *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+html[data-mode="accessible"] body {
+  background: var(--bg);
+  font-weight: 400;
+}
+html[data-mode="accessible"] h1,
+html[data-mode="accessible"] h2,
+html[data-mode="accessible"] h3 {
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+html[data-mode="accessible"] p,
+html[data-mode="accessible"] li {
+  max-width: 70ch;
+}
+html[data-mode="accessible"] a {
+  color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+html[data-mode="accessible"] :focus-visible {
+  outline: var(--focus-width) solid var(--focus-ring);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 calc(var(--focus-width) + 4px) var(--focus-halo);
+}
+
+/* Objectius tàctils grans i separats */
+html[data-mode="accessible"] :is(button, .btn, a.nav-link, a.engine-badge, a.scan-item, a.link-more, select, input[type="search"], [role="tab"], [role="radio"], [role="switch"]) {
+  min-height: 56px;
+  min-width: 56px;
+}
+html[data-mode="accessible"] input[type="range"] {
+  height: 56px;
+}
+
+/* Estructura */
+html[data-mode="accessible"] .topbar,
+html[data-mode="accessible"] .navbar {
+  background: var(--bg);
+  border-color: var(--line);
+  border-width: 3px;
+}
+html[data-mode="accessible"] .navbar {
+  border-top-style: solid;
+}
+@media (min-width: 960px) {
+  html[data-mode="accessible"] .navbar {
+    border-top: 0;
+    border-right: 3px solid var(--line);
+  }
+}
+html[data-mode="accessible"] .logo-icon {
+  border: 2px solid var(--line);
+}
+html[data-mode="accessible"] .logo-word,
+html[data-mode="accessible"] .logo-word span,
+html[data-mode="accessible"] .hero .hl {
+  background: none;
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+}
+html[data-mode="accessible"] .hero .hl {
+  text-decoration: underline 4px;
+  text-underline-offset: 0.15em;
+}
+html[data-mode="accessible"] .card,
+html[data-mode="accessible"] .action-card,
+html[data-mode="accessible"] .notice,
+html[data-mode="accessible"] .stat,
+html[data-mode="accessible"] .modal,
+html[data-mode="accessible"] .reader-text,
+html[data-mode="accessible"] .scan-item,
+html[data-mode="accessible"] .thumb {
+  background: var(--surface);
+  color: var(--ink);
+  border: 3px solid var(--line);
+  box-shadow: none;
+}
+html[data-mode="accessible"] .hero {
+  background: var(--surface);
+}
+html[data-mode="accessible"] .hero::after,
+html[data-mode="accessible"] .hero-art,
+html[data-mode="accessible"] .action-camera::after,
+html[data-mode="accessible"] .hero-scanline,
+html[data-mode="accessible"] .frame-scanline,
+html[data-mode="accessible"] .overlay-sweep,
+html[data-mode="accessible"] .waveform,
+html[data-mode="accessible"] .camera-hud {
+  display: none;
+}
+html[data-mode="accessible"] .action-card {
+  min-height: 120px;
+  transform: none !important;
+}
+html[data-mode="accessible"] .action-camera {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+html[data-mode="accessible"] .action-camera .action-hint {
+  color: var(--on-accent);
+}
+html[data-mode="accessible"] .action-icon {
+  background: transparent;
+  border: 3px solid currentColor;
+  color: inherit;
+}
+html[data-mode="accessible"] .action-hint,
+html[data-mode="accessible"] .muted,
+html[data-mode="accessible"] .scan-meta,
+html[data-mode="accessible"] .segment-hint,
+html[data-mode="accessible"] .switch-desc,
+html[data-mode="accessible"] .field-label,
+html[data-mode="accessible"] .eyebrow,
+html[data-mode="accessible"] .results-count,
+html[data-mode="accessible"] .camera-guide,
+html[data-mode="accessible"] .scale-readout,
+html[data-mode="accessible"] .stat dt {
+  color: var(--ink-2);
+}
+html[data-mode="accessible"] .dropzone.is-over .action-card {
+  border-style: dashed;
+  background: var(--surface);
+}
+
+/* Botons */
+html[data-mode="accessible"] .btn,
+html[data-mode="accessible"] .a11y-toggle,
+html[data-mode="accessible"] .engine-badge {
+  background: var(--surface);
+  color: var(--ink);
+  border: 3px solid var(--line);
+  border-radius: var(--r-sm);
+  box-shadow: none;
+  filter: none;
+  font-weight: 700;
+}
+html[data-mode="accessible"] .btn:hover:not(:disabled),
+html[data-mode="accessible"] .nav-link:hover,
+html[data-mode="accessible"] .scan-item:hover {
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: underline 3px;
+  transform: none;
+}
+html[data-mode="accessible"] .btn-primary,
+html[data-mode="accessible"] .btn[aria-pressed="true"],
+html[data-mode="accessible"] .a11y-toggle.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+html[data-mode="accessible"] .btn-primary:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+html[data-mode="accessible"] .btn:disabled {
+  opacity: 1;
+  border-style: dashed;
+  color: var(--ink-2);
+}
+html[data-mode="accessible"] .btn-danger {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+html[data-mode="accessible"] .a11y-toggle {
+  font-size: 1.05rem;
+  padding: 0.4rem 0.9rem;
+}
+html[data-mode="accessible"] .a11y-toggle-label {
+  display: inline;
+}
+
+/* Navegació */
+html[data-mode="accessible"] .nav-link {
+  color: var(--ink);
+  border: 3px solid transparent;
+  border-radius: var(--r-sm);
+  font-weight: 700;
+}
+html[data-mode="accessible"] .nav-link[aria-current="page"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+
+/* Controls */
+html[data-mode="accessible"] .segmented,
+html[data-mode="accessible"] .tabs {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: var(--space-2);
+}
+html[data-mode="accessible"] .segment,
+html[data-mode="accessible"] .tab {
+  border: 3px solid var(--line);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: none;
+}
+html[data-mode="accessible"] .segment.is-on,
+html[data-mode="accessible"] .tab.is-on {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+html[data-mode="accessible"] .segment.is-on .segment-hint {
+  color: var(--on-accent);
+}
+html[data-mode="accessible"] .segment.is-on::before,
+html[data-mode="accessible"] .tab.is-on::before {
+  content: "✓ ";
+}
+html[data-mode="accessible"] .switch {
+  width: 76px;
+  height: 44px;
+  border: 3px solid var(--line);
+  background: var(--surface);
+}
+html[data-mode="accessible"] .switch-thumb {
+  top: 4px;
+  left: 4px;
+  width: 30px;
+  height: 30px;
+  background: var(--ink);
+  box-shadow: none;
+}
+html[data-mode="accessible"] .switch.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+html[data-mode="accessible"] .switch.is-on .switch-thumb {
+  transform: translateX(32px);
+  background: var(--on-accent);
+}
+html[data-mode="accessible"] .switch-text {
+  padding-top: 8px;
+}
+html[data-mode="accessible"] select,
+html[data-mode="accessible"] input[type="search"] {
+  background: var(--surface);
+  color: var(--ink);
+  border: 3px solid var(--line);
+}
+html[data-mode="accessible"] input[type="range"]::-webkit-slider-runnable-track {
+  height: 12px;
+  background: linear-gradient(90deg, var(--ink) var(--fill, 50%), var(--surface) var(--fill, 50%));
+  border: 2px solid var(--line);
+}
+html[data-mode="accessible"] input[type="range"]::-moz-range-track {
+  height: 12px;
+  background: linear-gradient(90deg, var(--ink) var(--fill, 50%), var(--surface) var(--fill, 50%));
+  border: 2px solid var(--line);
+}
+html[data-mode="accessible"] input[type="range"]::-webkit-slider-thumb {
+  width: 36px;
+  height: 36px;
+  margin-top: -14px;
+  background: var(--accent);
+  border: 4px solid var(--bg);
+  outline: 2px solid var(--line);
+  box-shadow: none;
+}
+html[data-mode="accessible"] .field-label output {
+  color: var(--ink);
+}
+html[data-mode="accessible"] .tag,
+html[data-mode="accessible"] .conf-badge {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  font-weight: 700;
+}
+html[data-mode="accessible"] .conf-badge.is-low {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+html[data-mode="accessible"] .progress-track {
+  height: 20px;
+  background: var(--surface);
+  border: 3px solid var(--line);
+}
+html[data-mode="accessible"] .progress-fill,
+html[data-mode="accessible"] .lang-bar-fill {
+  background: var(--ink);
+}
+html[data-mode="accessible"] .lang-bar-track {
+  height: 20px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+}
+html[data-mode="accessible"] .stage,
+html[data-mode="accessible"] .stage.is-done,
+html[data-mode="accessible"] .stage.is-active {
+  color: var(--ink);
+}
+html[data-mode="accessible"] .stage.is-active {
+  text-decoration: underline 3px;
+}
+html[data-mode="accessible"] .stage-dot {
+  background: var(--ink);
+}
+html[data-mode="accessible"] .notice.is-warning,
+html[data-mode="accessible"] .notice.is-error {
+  color: var(--ink);
+  border-color: var(--line);
+  border-width: 4px;
+  border-style: double;
+  font-weight: 700;
+}
+
+/* Càmera */
+html[data-mode="accessible"] .modal-backdrop {
+  background: var(--bg);
+}
+html[data-mode="accessible"] .camera-frame {
+  border: 6px solid var(--accent);
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.6);
+}
+html[data-mode="accessible"] .camera-dots,
+html[data-mode="accessible"] .camera-message {
+  background: #000;
+  color: #fff;
+  border: 3px solid #fff;
+}
+
+/* Lector: text gran, paraula ressaltada amb inversió de colors, sense subratllats ondulats subtils */
+html[data-mode="accessible"] .reader-text {
+  font-size: calc(1.5rem * var(--reader-scale));
+  line-height: 1.8;
+}
+html[data-mode="accessible"] .reader-line-text {
+  font-weight: 700;
+}
+html[data-mode="accessible"] .reader-line-braille {
+  color: var(--ink-2);
+}
+html[data-mode="accessible"] .word:hover,
+html[data-mode="accessible"] .word.is-hl,
+html[data-mode="accessible"] .word.is-speaking {
+  background: var(--hl-bg);
+  color: var(--hl-ink);
+  box-shadow: none;
+}
+html[data-mode="accessible"] .word.is-cursor {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+html[data-mode="accessible"] .word.is-low {
+  text-decoration: underline 3px dotted var(--bad);
+}
+html[data-mode="accessible"] .overlay {
+  border: 3px solid var(--line);
+}
+html[data-mode="accessible"] .ov-cell-box {
+  fill: none;
+  stroke: #000;
+  stroke-width: 3;
+}
+html[data-mode="accessible"] .ov-dot {
+  fill: none;
+}
+html[data-mode="accessible"] .ov-dot.is-on {
+  fill: #ffd60a;
+  stroke: #000;
+}
+html[data-mode="accessible"] .ov-word-hl {
+  fill: rgba(255, 214, 10, 0.35);
+  stroke: #000;
+  stroke-width: 6;
+  outline: none;
+}
+html[data-mode="accessible"] .ov-cell:focus-visible .ov-cell-box {
+  stroke: #ff00ff;
+  stroke-width: 8;
+}
+html[data-mode="accessible"] .skip-link {
+  background: var(--accent);
+  color: var(--on-accent);
+  border: 3px solid var(--line);
+}
+html[data-mode="accessible"] .main {
+  padding-bottom: calc(var(--nav-h) + var(--space-6) + 40px);
+}
+html[data-mode="accessible"] .scan-item .chevron,
+html[data-mode="accessible"] .thumb {
+  color: var(--ink);
+}
