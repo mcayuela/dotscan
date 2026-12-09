@@ -8,3 +8,7 @@ obr-service/.venv/
 __pycache__/
 *.pyc
 weights/
+
+obr-service/data/
+obr-service/runs/
+obr-service/weights/*.pt

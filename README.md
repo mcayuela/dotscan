@@ -125,3 +125,17 @@ cd obr-service && pytest test_lines.py  # agrupació de cel·les en línies/espa
   perquè es puguin contrastar amb el codi oficial ONCE/CBE i ajustar-ne qualsevol cel·la sense tocar la lògica.
 * En lectura s'accepten tant ⠠ (punt 6) com ⠨ (punts 4‑6) com a signe de majúscula en català i castellà.
 
+
+## Entrenar el detector per a pàgines per les dues cares (interpoint)
+
+El model original no coneix els punts del darrere del paper. Es reentrena amb pàgines sintètiques
+(`obr-service/train/synth.py`: relleu amb llum, verso ombrejat al revés i sense etiqueta,
+perspectiva, soroll) i, opcionalment, amb fotos reals etiquetades.
+
+1. Corpus de text (ja inclòs; es regenera amb `npx tsx scripts/make_corpus.ts`).
+2. Obre `obr-service/train/train_colab.ipynb` a Google Colab, activa la GPU i executa-ho tot
+   (unes 1–3 h). També es pot fer a mà: `python train/synth.py` + `python train/train.py`.
+3. Posa el fitxer resultant a `obr-service/weights/` i arrenca el servei amb
+   `OBR_WEIGHTS=weights/yolov8_braille_interpoint.pt OBR_IMGSZ=1024`.
+
+Per executar el servei no cal GPU: un VPS de 4 GB de RAM i 2 vCPU va bé.
