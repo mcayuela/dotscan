@@ -1,0 +1,10 @@
+node_modules
+dist
+.env.local
+.env*.local
+*.log
+obr-service/AngelinaReader/
+obr-service/.venv/
+__pycache__/
+*.pyc
+weights/
