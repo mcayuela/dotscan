@@ -30,37 +30,22 @@ if (-not (Test-Path $py)) {
 if (-not (Test-Path $py)) { throw "No trobo Python 3.10 a $py" }
 Refresh-Path
 
-# --- Servei OBR ---
+# --- Servei OBR (YOLOv8 per detectar cel·les Braille) ---
 Set-Location "$PSScriptRoot\obr-service"
 if (-not (Test-Path ".venv")) { & $py -m venv .venv }
 $vpy = "$PWD\.venv\Scripts\python.exe"
 & $vpy -m pip install --upgrade pip
 & $vpy -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-# albumentations 0.4.5 es compila amb setuptools antic (les versions noves no tenen pkg_resources)
-& $vpy -m pip install "setuptools<70" wheel
-& $vpy -m pip install --no-build-isolation albumentations==0.4.5
 & $vpy -m pip install -r requirements.txt
 
-if (-not (Test-Path "AngelinaReader\.git")) {
-  git clone --recursive --depth 1 https://github.com/IlyaOvodov/AngelinaReader.git AngelinaReader
+$w = "weights\yolov8_braille.pt"
+$sha = "AEB1FE31F75DD9E3860434D4067C7537B1159A407EBC2848156AAD8CDA4ED842"
+New-Item -ItemType Directory -Force weights | Out-Null
+if (-not (Test-Path $w) -or (Get-FileHash $w -Algorithm SHA256).Hash -ne $sha) {
+  Write-Host "Descarregant pesos del model (DotNeuralNet, MIT) ..." -ForegroundColor Yellow
+  Invoke-WebRequest "https://raw.githubusercontent.com/snoop2head/DotNeuralNet/main/weights/yolov8_braille.pt" -OutFile $w
 }
-$w = "AngelinaReader\weights\model.t7"
-if (-not (Test-Path $w) -or (Get-Item $w).Length -eq 0) {
-  Write-Host "Descarregant pesos del model ..." -ForegroundColor Yellow
-  $urls = @(
-    "http://ovdv.ru/files/retina_chars_eced60.clr.008",
-    "http://angelina-reader.ovdv.ru/retina_chars_eced60.clr.008"
-  )
-  foreach ($u in $urls) {
-    try { Invoke-WebRequest $u -OutFile $w; if ((Get-Item $w).Length -gt 1MB) { break } } catch { Write-Host "  no disponible: $u" }
-    Remove-Item $w -ErrorAction SilentlyContinue
-  }
-}
-if (-not (Test-Path $w)) {
-  Write-Host "`nNO s'han pogut descarregar els pesos del model." -ForegroundColor Red
-  Write-Host "Copia el fitxer del model a: $PSScriptRoot\obr-service\$w" -ForegroundColor Red
-  Write-Host "(l'app s'arrencarà igualment, però el servei OBR donarà 503 fins que hi sigui)`n" -ForegroundColor Red
-}
+if ((Get-FileHash $w -Algorithm SHA256).Hash -ne $sha) { throw "Els pesos descarregats no coincideixen amb el hash esperat." }
 
 # --- App web ---
 Set-Location $PSScriptRoot

@@ -1,41 +1,61 @@
-from types import SimpleNamespace as NS
+import pytest
 
-from lines import build_lines
-
-
-def ch(label, box, spaces=0):
-    return NS(label=label, refined_box=box, spaces_before=spaces)
+from lines import Cell, cells_to_lines, mask_from_class_name
 
 
-def test_converteix_etiquetes_a_unicode_i_caixes_a_percentatge():
-    # label 1 = punt 1 (⠁), label 3 = punts 1,2 (⠃), label 63 = ⠿
-    ln = NS(chars=[ch(1, [10, 20, 30, 60]), ch(3, [40, 20, 60, 60]), ch(63, [100, 22, 120, 62], spaces=1)])
-    res = build_lines([ln], 200, 100)
-    assert res == [
-        {
-            "lineIndex": 0,
-            "brailleUnicode": "⠁⠃⠀⠿",
-            "boundingBoxPercent": {"top": 20.0, "left": 5.0, "width": 55.0, "height": 42.0},
-        }
-    ]
+def cell(mask, x, y, w=20, h=40, conf=0.9):
+    return Cell(mask, x, y, x + w, y + h, conf)
 
 
-def test_ordena_de_dalt_a_baix_i_ignora_linies_buides():
-    a = NS(chars=[ch(1, [0, 80, 10, 90])])
-    b = NS(chars=[ch(2, [0, 10, 10, 20])])
-    res = build_lines([a, NS(chars=[]), b], 100, 100)
-    assert [r["brailleUnicode"] for r in res] == ["⠂", "⠁"]
-    assert [r["lineIndex"] for r in res] == [0, 1]
-
-
-def test_limita_a_0_100():
-    res = build_lines([NS(chars=[ch(1, [-5, -5, 120, 130])])], 100, 100)
-    bb = res[0]["boundingBoxPercent"]
-    assert bb == {"top": 0.0, "left": 0.0, "width": 100.0, "height": 100.0}
-
-
-def test_etiqueta_invalida():
-    import pytest
-
+def test_nom_de_classe_a_mascara_unicode():
+    assert chr(0x2800 + mask_from_class_name("100000")) == "⠁"
+    assert chr(0x2800 + mask_from_class_name("110000")) == "⠃"
+    assert chr(0x2800 + mask_from_class_name("010000")) == "⠂"
+    assert chr(0x2800 + mask_from_class_name("000001")) == "⠠"
+    assert chr(0x2800 + mask_from_class_name("001111")) == "⠼"
+    assert chr(0x2800 + mask_from_class_name("111111")) == "⠿"
     with pytest.raises(ValueError):
-        build_lines([NS(chars=[ch(64, [0, 0, 1, 1])])], 10, 10)
+        mask_from_class_name("1020")
+
+
+def test_linies_ordre_i_percentatges():
+    # dues línies de 3 cel·les amb pas de 30 px; el bloc és a (10,20)-(100,200) d'una imatge 200x400
+    cells = [cell(1, 10 + 30 * i, 20) for i in range(3)] + [cell(2, 10 + 30 * i, 160) for i in range(3)]
+    res = cells_to_lines(list(reversed(cells)), 200, 400)
+    assert [r["brailleUnicode"] for r in res] == ["⠁⠁⠁", "⠂⠂⠂"]
+    assert [r["lineIndex"] for r in res] == [0, 1]
+    assert res[0]["boundingBoxPercent"] == {"top": 5.0, "left": 5.0, "width": 40.0, "height": 10.0}
+
+
+def test_espais_entre_paraules():
+    # pas 30; la 3a cel·la comença 2 passos després (un espai buit entre mig)
+    xs = [0, 30, 90, 120]
+    res = cells_to_lines([cell(1, x, 0) for x in xs], 400, 100)
+    assert res[0]["brailleUnicode"] == "⠁⠁⠀⠁⠁"
+
+
+def test_caixes_ajustades_als_punts_son_una_sola_linia():
+    # cel·la completa (40 px d'alt) i cels amb un sol punt a dalt, al mig o a baix
+    cells = [
+        cell(7, 0, 100),
+        cell(1, 30, 100, h=10),
+        cell(2, 60, 115, h=10),
+        cell(4, 90, 130, h=10),  # punt 3: només a baix
+        cell(7, 120, 100),
+    ]
+    res = cells_to_lines(cells, 400, 300)
+    assert len(res) == 1
+    assert res[0]["brailleUnicode"] == "⠇⠁⠂⠄⠇"
+
+
+def test_duplicats_i_buit():
+    a = Cell(1, 0, 0, 20, 40, 0.9)
+    b = Cell(5, 1, 1, 21, 41, 0.5)  # mateixa cel·la amb una altra classe
+    res = cells_to_lines([a, b], 100, 100)
+    assert res[0]["brailleUnicode"] == "⠁"
+    assert cells_to_lines([], 100, 100) == []
+
+
+def test_mida_invalida():
+    with pytest.raises(ValueError):
+        cells_to_lines([cell(1, 0, 0)], 0, 10)

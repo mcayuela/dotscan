@@ -1,64 +1,137 @@
-"""Conversió dels resultats d'Angelina Braille Reader al contracte de DotScan.
+"""Agrupa les cel·les Braille detectades (una caixa + una classe per cel·la) en línies de text.
 
 Mòdul pur (sense torch ni FastAPI) perquè es pugui provar sense el model.
 """
-from typing import Any, Dict, Iterable, List
+from dataclasses import dataclass
+from statistics import median
+from typing import Any, Dict, List, Sequence
 
-BRAILLE_BLANK = 0x2800
+BRAILLE_BASE = 0x2800
 
 
-def _clamp_pct(v: float) -> float:
+@dataclass
+class Cell:
+    mask: int  # 0..63, bit i = punt i+1 (igual que Unicode Braille)
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    conf: float = 1.0
+
+    @property
+    def cx(self) -> float:
+        return (self.x1 + self.x2) / 2
+
+    @property
+    def cy(self) -> float:
+        return (self.y1 + self.y2) / 2
+
+    @property
+    def h(self) -> float:
+        return self.y2 - self.y1
+
+
+def mask_from_class_name(name: str) -> int:
+    """El model anomena les classes amb 6 bits, un per punt: "010000" = punt 2 = ⠂."""
+    if len(name) != 6 or set(name) - {"0", "1"}:
+        raise ValueError(f"Nom de classe Braille invàlid: {name!r}")
+    return sum(1 << i for i, bit in enumerate(name) if bit == "1")
+
+
+def _iou(a: Cell, b: Cell) -> float:
+    iw = min(a.x2, b.x2) - max(a.x1, b.x1)
+    ih = min(a.y2, b.y2) - max(a.y1, b.y1)
+    if iw <= 0 or ih <= 0:
+        return 0.0
+    inter = iw * ih
+    union = (a.x2 - a.x1) * (a.y2 - a.y1) + (b.x2 - b.x1) * (b.y2 - b.y1) - inter
+    return inter / union
+
+
+def _dedupe(cells: Sequence[Cell], iou_thr: float = 0.5) -> List[Cell]:
+    """Elimina caixes duplicades (la mateixa cel·la detectada amb dues classes)."""
+    kept: List[Cell] = []
+    for c in sorted(cells, key=lambda c: -c.conf):
+        if all(_iou(c, k) < iou_thr for k in kept):
+            kept.append(c)
+    return kept
+
+
+def _percentile(values: Sequence[float], q: float) -> float:
+    v = sorted(values)
+    return v[min(len(v) - 1, int(q * len(v)))]
+
+
+def _pct(v: float) -> float:
     return round(max(0.0, min(100.0, v)), 3)
 
 
-def build_lines(lines: Iterable[Any], img_w: int, img_h: int) -> List[Dict[str, Any]]:
+def cells_to_lines(cells: Sequence[Cell], img_w: int, img_h: int) -> List[Dict[str, Any]]:
     """
-    :param lines: objectes `Line` d'Angelina (`ln.chars`, cadascun amb `label` 0..63,
-                  `spaces_before` i `refined_box` = [esq, dalt, dreta, baix] en píxels).
-    :param img_w, img_h: mida de la imatge sobre la qual estan expressades les caixes.
+    Retorna les línies en ordre de lectura amb el contracte de l'OBR:
+    {lineIndex, brailleUnicode, boundingBoxPercent{top,left,width,height}}.
 
-    L'etiqueta (`label`) d'Angelina és una màscara de 6 bits on el bit i correspon al
-    punt i+1: exactament la mateixa convenció que Unicode Braille (U+2800 + màscara).
+    - Línia: banda vertical d'una alçada de cel·la completa (el text ha d'estar dret).
+    - Espais: l'espaiat habitual entre cel·les (mediana) és el pas; un salt ≥ 1,6 passos
+      s'escriu com a cel·les buides (⠀), una per cada pas que falta.
     """
     if img_w <= 0 or img_h <= 0:
         raise ValueError("Mida d'imatge no vàlida")
+    cells = _dedupe(cells)
+    if not cells:
+        return []
 
+    # Les caixes del model s'ajusten als punts: una cel·la amb un sol punt és més petita que una de
+    # completa. Per això mesurem la cel·la "completa" amb el percentil 90 de mides.
+    W = _percentile([c.x2 - c.x1 for c in cells], 0.9)
+    H = _percentile([c.h for c in cells], 0.9)
+
+    # Línies: bandes verticals d'una alçada de cel·la. Una cel·la entra a la banda si el seu
+    # centre cau dins [dalt, dalt + H]; una cel·la nova més avall obre una línia nova.
+    rows: List[List[Cell]] = []
+    tops: List[float] = []
+    for c in sorted(cells, key=lambda c: c.y1):
+        if rows and c.cy <= tops[-1] + H:
+            rows[-1].append(c)
+            tops[-1] = min(tops[-1], c.y1)
+        else:
+            rows.append([c])
+            tops.append(c.y1)
+    for row in rows:
+        row.sort(key=lambda c: c.cx)
+
+    # Pas horitzontal típic entre cel·les consecutives (només salts plausibles d'una cel·la).
+    steps = [
+        r[i + 1].cx - r[i].cx
+        for r in rows
+        for i in range(len(r) - 1)
+        if 0.9 * W <= r[i + 1].cx - r[i].cx <= 3.0 * W
+    ]
+    pitch = median(steps) if steps else 2.2 * W
+
+    rows.sort(key=lambda r: (min(c.y1 for c in r), min(c.x1 for c in r)))
     out = []
-    for ln in lines:
-        chars = list(ln.chars)
-        if not chars:
-            continue
-        cells = []
-        for ch in chars:
-            label = int(ch.label)
-            if not 0 <= label <= 63:
-                raise ValueError(f"Etiqueta Braille fora de rang: {label}")
-            cells.append(chr(BRAILLE_BLANK) * int(ch.spaces_before) + chr(BRAILLE_BLANK + label))
-
-        boxes = [ch.refined_box for ch in chars]
-        left = min(b[0] for b in boxes)
-        top = min(b[1] for b in boxes)
-        right = max(b[2] for b in boxes)
-        bottom = max(b[3] for b in boxes)
-        l, t = _clamp_pct(left / img_w * 100), _clamp_pct(top / img_h * 100)
-        r, b = _clamp_pct(right / img_w * 100), _clamp_pct(bottom / img_h * 100)
+    for i, row in enumerate(rows):
+        text = chr(BRAILLE_BASE + row[0].mask)
+        for prev, cur in zip(row, row[1:]):
+            dx = cur.cx - prev.cx
+            if dx >= 1.6 * pitch:
+                text += chr(BRAILLE_BASE) * min(max(1, round(dx / pitch) - 1), 8)
+            text += chr(BRAILLE_BASE + cur.mask)
+        left = _pct(min(c.x1 for c in row) / img_w * 100)
+        top = _pct(min(c.y1 for c in row) / img_h * 100)
+        right = _pct(max(c.x2 for c in row) / img_w * 100)
+        bottom = _pct(max(c.y2 for c in row) / img_h * 100)
         out.append(
             {
-                "brailleUnicode": "".join(cells),
+                "lineIndex": i,
+                "brailleUnicode": text,
                 "boundingBoxPercent": {
-                    "top": t,
-                    "left": l,
-                    "width": round(max(r - l, 0.0), 3),
-                    "height": round(max(b - t, 0.0), 3),
+                    "top": top,
+                    "left": left,
+                    "width": round(max(right - left, 0.0), 3),
+                    "height": round(max(bottom - top, 0.0), 3),
                 },
             }
         )
-
-    # Ordre de lectura: de dalt a baix (a igualtat, d'esquerra a dreta).
-    out.sort(key=lambda x: (x["boundingBoxPercent"]["top"], x["boundingBoxPercent"]["left"]))
-    for i, line in enumerate(out):
-        line["lineIndex"] = i
-    return [
-        {"lineIndex": l["lineIndex"], "brailleUnicode": l["brailleUnicode"], "boundingBoxPercent": l["boundingBoxPercent"]}
-        for l in out
-    ]
+    return out

@@ -47,12 +47,18 @@ dotscan/
 │   ├── scanBraille.ts        Crida el servei OBR i tradueix cada línia
 │   ├── vitePlugin.ts         Munta l'API dins `npm run dev` (un sol procés i port)
 │   └── index.ts              Servidor de producció (`npm run build && npm start`)
-└── obr-service/              Microservei Python (FastAPI) amb Angelina Braille Reader
-    ├── main.py               GET /health, POST /detect
-    ├── lines.py              Etiquetes d'Angelina → Unicode Braille + caixes en %
-    ├── setup_angelina.sh     Clona AngelinaReader i descarrega els pesos
-    ├── requirements.txt, Dockerfile
+├── obr-service/              Microservei Python (FastAPI) de detecció de Braille
+│   ├── main.py               GET /health, POST /detect (YOLOv8)
+│   ├── lines.py              Cel·les detectades → línies, espais i caixes en %
+│   ├── download_weights.sh   Descarrega i verifica els pesos
+│   └── requirements.txt, Dockerfile
+└── setup-windows.ps1         Instal·la-ho tot i arrenca-ho a Windows
 ```
+
+**Detector.** Les imatges es processen amb una xarxa neuronal YOLOv8 que detecta cada cel·la de 6 punts i en
+classifica el patró (64 classes = màscara de punts). Pesos: [DotNeuralNet](https://github.com/snoop2head/DotNeuralNet)
+(MIT), entrenats amb els datasets Angelina, DSBI i imatges reals. Es va provar primer Angelina Braille Reader, però els
+seus pesos ja no es poden descarregar (l'enllaç oficial retorna 404). Nota de llicència: la llibreria `ultralytics` és AGPL-3.0.
 
 **Flux:** foto (redimensionada i orientada al navegador) → `POST /api/scan-braille` (`image` + `lang`) →
 `POST {OBR_SERVICE_URL}/detect` → línies `{lineIndex, brailleUnicode, boundingBoxPercent}` →
@@ -63,20 +69,26 @@ Si després de processar canvies d'idioma, el text es retradueix al navegador a 
 
 Cal Node 20+ (provat amb 22) i, per al servei OBR, Python 3.10 (recomanat; Angelina fa servir llibreries antigues).
 
-### 1. Servei OBR (Angelina Braille Reader)
+### Windows (tot automàtic)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup-windows.ps1
+```
+
+### 1. Servei OBR (manual, Linux/macOS)
 
 ```bash
 cd obr-service
-python3.10 -m venv .venv && source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
-./setup_angelina.sh            # clona AngelinaReader i descarrega weights/model.t7
+./download_weights.sh          # descarrega i verifica weights/yolov8_braille.pt
 uvicorn main:app --host 0.0.0.0 --port 8001
 ```
 
 Comprova-ho amb `curl localhost:8001/health` (`{"status":"ok",...}`; si falta el model, retorna 503 amb el motiu).
-Alternativa amb Docker: `docker build -t dotscan-obr obr-service && docker run -p 8001:8001 dotscan-obr`
-(PyTorch és massa pesat per a una funció serverless; cal un contenidor/servidor).
+Alternativa amb Docker: `docker build -t dotscan-obr obr-service && docker run -p 8001:8001 dotscan-obr`.
+Ajustos opcionals (variables d'entorn del servei): `OBR_CONF` (confiança, 0.15), `OBR_IMGSZ` (640; puja-ho a 960–1280 per a pàgines denses).
 
 ### 2. Frontend + backend de l'app
 
@@ -96,12 +108,12 @@ des d'`https` o `localhost`; si no s'obre, fes servir «Puja una foto» (galeria
 
 ```bash
 npm test                                # traductor Braille (sense fotos)
-cd obr-service && pytest test_lines.py  # conversió Angelina → contracte JSON
+cd obr-service && pytest test_lines.py  # agrupació de cel·les en línies/espais
 ```
 
 ### Notes de precisió
 
-* Detecció: es fa amb orientació fixa (la foto ha de tenir el text dret) per mantenir les caixes alineades amb la imatge original.
+* Detecció: la foto ha de tenir el text dret i ben il·luminat (les línies s'agrupen per bandes horitzontals). El model comet errors en alguns patrons: no és infal·lible.
 * Les taules de `src/braille/tables.ts` (cel·les d'accents catalans, `l·l`, puntuació) estan concentrades en un sol fitxer
   perquè es puguin contrastar amb el codi oficial ONCE/CBE i ajustar-ne qualsevol cel·la sense tocar la lògica.
 * En lectura s'accepten tant ⠠ (punt 6) com ⠨ (punts 4‑6) com a signe de majúscula en català i castellà.

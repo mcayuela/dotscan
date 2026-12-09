@@ -7,3 +7,4 @@ obr-service/AngelinaReader/
 obr-service/.venv/
 __pycache__/
 *.pyc
+weights/
