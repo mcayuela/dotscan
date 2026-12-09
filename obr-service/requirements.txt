@@ -1,0 +1,17 @@
+# Servidor
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+
+# Angelina Braille Reader (la versió d'albumentations i numpy ha de ser aquesta:
+# Angelina fa servir API antigues). Recomanat: Python 3.10.
+numpy==1.23.5
+pillow>=9.0
+opencv-python-headless>=4.5,<4.10
+albumentations==0.4.5
+torch>=1.13
+torchvision>=0.14
+git+https://github.com/IlyaOvodov/OvoTools.git@asi
+
+# Proves
+pytest

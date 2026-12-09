@@ -34,8 +34,75 @@ Com que es tracta d'una **demo**, l'objectiu actual és validar el flux d'ús, l
 
 ---
 
+## Estructura
+
+```
+dotscan/
+├── src/                      Frontend (React + TypeScript, una sola app responsive)
+│   ├── App.tsx               Flux manual: foto → "Processa" → superposició/text/veu
+│   ├── components/           LanguageSelector, ImageInput, ImageOverlay, TextPanel, AccessibilityControls
+│   ├── braille/              Traductor Braille propi: cells.ts, tables.ts (ca/es/en), translate.ts + tests
+│   ├── api.ts, speech.ts, imageUtils.ts, types.ts
+├── server/                   Backend de l'app: POST /api/scan-braille, GET /api/health
+│   ├── scanBraille.ts        Crida el servei OBR i tradueix cada línia
+│   ├── vitePlugin.ts         Munta l'API dins `npm run dev` (un sol procés i port)
+│   └── index.ts              Servidor de producció (`npm run build && npm start`)
+└── obr-service/              Microservei Python (FastAPI) amb Angelina Braille Reader
+    ├── main.py               GET /health, POST /detect
+    ├── lines.py              Etiquetes d'Angelina → Unicode Braille + caixes en %
+    ├── setup_angelina.sh     Clona AngelinaReader i descarrega els pesos
+    ├── requirements.txt, Dockerfile
+```
+
+**Flux:** foto (redimensionada i orientada al navegador) → `POST /api/scan-braille` (`image` + `lang`) →
+`POST {OBR_SERVICE_URL}/detect` → línies `{lineIndex, brailleUnicode, boundingBoxPercent}` →
+traducció a `ca`/`es`/`en` → JSON `{ pageNumber: null, lines: [{lineIndex, text, brailleUnicode, boundingBoxPercent}] }`.
+Si després de processar canvies d'idioma, el text es retradueix al navegador a partir del Braille ja detectat (no es relança la detecció).
+
 ## Posada en marxa en local
+
+Cal Node 20+ (provat amb 22) i, per al servei OBR, Python 3.10 (recomanat; Angelina fa servir llibreries antigues).
+
+### 1. Servei OBR (Angelina Braille Reader)
+
+```bash
+cd obr-service
+python3.10 -m venv .venv && source .venv/bin/activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+./setup_angelina.sh            # clona AngelinaReader i descarrega weights/model.t7
+uvicorn main:app --host 0.0.0.0 --port 8001
+```
+
+Comprova-ho amb `curl localhost:8001/health` (`{"status":"ok",...}`; si falta el model, retorna 503 amb el motiu).
+Alternativa amb Docker: `docker build -t dotscan-obr obr-service && docker run -p 8001:8001 dotscan-obr`
+(PyTorch és massa pesat per a una funció serverless; cal un contenidor/servidor).
+
+### 2. Frontend + backend de l'app
 
 ```bash
 npm install
+cp .env.example .env.local     # OBR_SERVICE_URL=http://localhost:8001 (només servidor, mai al navegador)
 npm run dev -- --host
+```
+
+### 3. Provar-ho des del mòbil
+
+Amb el mòbil a la mateixa Wi‑Fi, obre la URL `Network` que mostra Vite (p. ex. `http://192.168.1.20:5173`).
+El botó «Fes una foto» obre la càmera. Nota: algunes versions de navegador només deixen fer servir la càmera
+des d'`https` o `localhost`; si no s'obre, fes servir «Puja una foto» (galeria) o serveix l'app amb HTTPS.
+
+### Proves
+
+```bash
+npm test                                # traductor Braille (sense fotos)
+cd obr-service && pytest test_lines.py  # conversió Angelina → contracte JSON
+```
+
+### Notes de precisió
+
+* Detecció: es fa amb orientació fixa (la foto ha de tenir el text dret) per mantenir les caixes alineades amb la imatge original.
+* Les taules de `src/braille/tables.ts` (cel·les d'accents catalans, `l·l`, puntuació) estan concentrades en un sol fitxer
+  perquè es puguin contrastar amb el codi oficial ONCE/CBE i ajustar-ne qualsevol cel·la sense tocar la lògica.
+* En lectura s'accepten tant ⠠ (punt 6) com ⠨ (punts 4‑6) com a signe de majúscula en català i castellà.
+
