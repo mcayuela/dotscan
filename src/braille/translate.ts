@@ -75,6 +75,19 @@ function compile(lang: Lang): Compiled {
 
 const BLANK = 0;
 
+/** Informació de les taules d'una llengua per a mòduls que treballen a nivell de cel·la. */
+export function brailleInfo(lang: Lang) {
+  const c = compile(lang);
+  return {
+    letterByMask: c.letterByMask,
+    maskByLetter: c.maskByLetter,
+    capitalMasks: c.capitalMasks,
+    /** Cel·les de puntuació d'una sola cel·la (inclou les de context: ¿ ? ¡ ! “ ”). */
+    punctMasks: new Set<number>([...c.singleByMask.keys(), ...c.pairedByMask.keys()]),
+    numberSign: dots(NUMBER_SIGN),
+  };
+}
+
 function isLetterChar(ch: string | undefined): boolean {
   return !!ch && ch.toLowerCase() !== ch.toUpperCase();
 }

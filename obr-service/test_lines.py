@@ -1,6 +1,6 @@
 import pytest
 
-from lines import Cell, cells_to_lines, mask_from_class_name
+from lines import Cell, cells_to_lines, group_hypotheses, mask_from_class_name
 
 
 def cell(mask, x, y, w=20, h=40, conf=0.9):
@@ -59,3 +59,14 @@ def test_duplicats_i_buit():
 def test_mida_invalida():
     with pytest.raises(ValueError):
         cells_to_lines([cell(1, 0, 0)], 0, 10)
+
+
+def test_alternatives_per_cella():
+    a = Cell(0b010010, 0, 0, 20, 40, 0.9)   # ⠊ (punts 2,4)
+    b = Cell(0b010001, 1, 1, 21, 41, 0.4)   # ⠑ (punts 1,5): imatge especular
+    c = Cell(0b000001, 100, 0, 120, 40, 0.1)  # feble i lluny: es descarta
+    g = group_hypotheses([c, b, a], min_conf=0.15)
+    assert len(g) == 1 and g[0].mask == a.mask
+    assert g[0].alts == ((b.mask, 0.4),)
+    res = cells_to_lines(g, 200, 100)
+    assert res[0]["cells"][0]["alts"] == [[b.mask, 0.4]]

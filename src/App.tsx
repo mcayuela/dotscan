@@ -151,6 +151,12 @@ export default function App() {
             </p>
           )}
           {!image && !error && <p className="hint">Fes o puja una foto d'un text en Braille i prem «Processa».</p>}
+          {scan && lines.length > 0 && lang !== scanLang && (
+            <p className="hint">
+              Has canviat d'idioma: el text s'ha retraduït sense diccionari. Prem «Torna a processar» per
+              a la millor lectura en aquest idioma.
+            </p>
+          )}
           {scan && lines.length === 0 && (
             <p className="hint">No s'ha detectat cap línia de Braille. Prova amb una foto més nítida i ben il·luminada.</p>
           )}

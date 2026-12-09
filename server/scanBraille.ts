@@ -1,5 +1,6 @@
 import { translateBraille } from "../src/braille/translate.ts";
-import type { ApiError, DetectedLine, Lang, ScanResult } from "../src/types";
+import { cellsToBraille, correctLine, loadLexicon } from "./lexicon.ts";
+import type { ApiError, DetectedLine, Lang, ScanResult } from "../src/types.ts";
 
 export interface ScanConfig {
   /** URL base del microservei OBR (variable d'entorn OBR_SERVICE_URL). */
@@ -104,14 +105,23 @@ export async function handleScan(request: Request, config: ScanConfig): Promise<
     return fail("El servei OBR ha retornat un format inesperat.", 502);
   }
 
+  const lex = loadLexicon(lang as Lang);
   const result: ScanResult = {
     pageNumber: null,
-    lines: data.lines.map((l) => ({
-      lineIndex: l.lineIndex,
-      text: translateBraille(l.brailleUnicode, lang as Lang),
-      brailleUnicode: l.brailleUnicode,
-      boundingBoxPercent: l.boundingBoxPercent,
-    })),
+    lines: data.lines.map((l) => {
+      // Amb les alternatives del detector, corregim amb el lèxic de l'idioma (accents, cel·les
+      // confoses amb la seva imatge especular, línies llegides del revés). Si el servei no
+      // les envia, es tradueix la lectura tal qual.
+      const braille = l.cells?.length
+        ? cellsToBraille(correctLine(l.cells, lang as Lang, lex).cells)
+        : l.brailleUnicode;
+      return {
+        lineIndex: l.lineIndex,
+        text: translateBraille(braille, lang as Lang),
+        brailleUnicode: braille,
+        boundingBoxPercent: l.boundingBoxPercent,
+      };
+    }),
   };
   return json(result);
 }

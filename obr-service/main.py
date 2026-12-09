@@ -28,7 +28,7 @@ from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from lines import Cell, cells_to_lines, mask_from_class_name
+from lines import Cell, cells_to_lines, group_hypotheses, mask_from_class_name
 
 log = logging.getLogger("obr")
 logging.basicConfig(level=logging.INFO)
@@ -36,6 +36,7 @@ logging.basicConfig(level=logging.INFO)
 HERE = Path(__file__).resolve().parent
 WEIGHTS = Path(os.environ.get("OBR_WEIGHTS", HERE / "weights" / "yolov8_braille.pt"))
 CONF = float(os.environ.get("OBR_CONF", "0.15"))
+ALT_CONF = float(os.environ.get("OBR_ALT_CONF", "0.05"))
 IMGSZ = int(os.environ.get("OBR_IMGSZ", "640"))
 DEVICE = os.environ.get("OBR_DEVICE") or None
 MAX_BYTES = int(float(os.environ.get("OBR_MAX_IMAGE_MB", "15")) * 1024 * 1024)
@@ -69,15 +70,18 @@ class Recognizer:
     def detect(self, img: Image.Image) -> dict:
         assert self.model is not None
         with self.lock:
+            # NMS per classe i confiança baixa: així per a cada cel·la tenim les alternatives
+            # (p. ex. una cel·la i la seva imatge especular, o amb/sense accent).
             res = self.model.predict(
-                img, conf=CONF, imgsz=IMGSZ, agnostic_nms=True, device=DEVICE, verbose=False
+                img, conf=ALT_CONF, imgsz=IMGSZ, agnostic_nms=False, device=DEVICE, verbose=False
             )[0]
         names = self.model.names
         boxes = res.boxes
-        cells = [
+        detections = [
             Cell(mask_from_class_name(str(names[int(c)])), *map(float, xyxy), float(p))
             for xyxy, c, p in zip(boxes.xyxy.tolist(), boxes.cls.tolist(), boxes.conf.tolist())
         ]
+        cells = group_hypotheses(detections, CONF)
         w, h = img.size
         return {"imageWidth": w, "imageHeight": h, "lines": cells_to_lines(cells, w, h)}
 

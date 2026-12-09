@@ -60,6 +60,13 @@ classifica el patró (64 classes = màscara de punts). Pesos: [DotNeuralNet](htt
 (MIT), entrenats amb els datasets Angelina, DSBI i imatges reals. Es va provar primer Angelina Braille Reader, però els
 seus pesos ja no es poden descarregar (l'enllaç oficial retorna 404). Nota de llicència: la llibreria `ultralytics` és AGPL-3.0.
 
+**Correcció amb lèxic (`server/lexicon.ts`).** El detector comet errors sistemàtics en papers per les dues cares
+(interpoint): confon una cel·la amb la seva **imatge especular** (e↔i, o↔ó, ⠨ llegit com `k`...), perd un punt
+o duplica una cel·la, o llegeix una línia del darrere (invertida). El servei OBR retorna, per cel·la, les
+alternatives amb la seva confiança; el backend busca per a cada paraula la paraula real del lèxic de l'idioma
+(`server/lexicon/{ca,es,en}.txt`, vegeu `NOTICE.md`) més probable i tria el sentit de lectura de cada línia.
+Només es canvien les paraules que no són al lèxic. Regenerar les llistes: `python scripts/build_lexicon.py`.
+
 **Flux:** foto (redimensionada i orientada al navegador) → `POST /api/scan-braille` (`image` + `lang`) →
 `POST {OBR_SERVICE_URL}/detect` → línies `{lineIndex, brailleUnicode, boundingBoxPercent}` →
 traducció a `ca`/`es`/`en` → JSON `{ pageNumber: null, lines: [{lineIndex, text, brailleUnicode, boundingBoxPercent}] }`.
@@ -113,7 +120,7 @@ cd obr-service && pytest test_lines.py  # agrupació de cel·les en línies/espa
 
 ### Notes de precisió
 
-* Detecció: la foto ha de tenir el text dret i ben il·luminat (les línies s'agrupen per bandes horitzontals). El model comet errors en alguns patrons: no és infal·lible.
+* Detecció: la foto ha de tenir el text dret i ben il·luminat (les línies s'agrupen per bandes horitzontals). El model comet errors en alguns patrons: no és infal·lible. En fotos de pàgines per les dues cares (interpoint), amb poca resolució o molt inclinades, el detector perd moltes cel·les i la lectura és poc fiable.
 * Les taules de `src/braille/tables.ts` (cel·les d'accents catalans, `l·l`, puntuació) estan concentrades en un sol fitxer
   perquè es puguin contrastar amb el codi oficial ONCE/CBE i ajustar-ne qualsevol cel·la sense tocar la lògica.
 * En lectura s'accepten tant ⠠ (punt 6) com ⠨ (punts 4‑6) com a signe de majúscula en català i castellà.

@@ -17,6 +17,8 @@ class Cell:
     x2: float
     y2: float
     conf: float = 1.0
+    # Altres classes plausibles per a la mateixa cel·la: [(màscara, confiança), ...]
+    alts: Sequence = ()
 
     @property
     def cx(self) -> float:
@@ -36,6 +38,27 @@ def mask_from_class_name(name: str) -> int:
     if len(name) != 6 or set(name) - {"0", "1"}:
         raise ValueError(f"Nom de classe Braille invàlid: {name!r}")
     return sum(1 << i for i, bit in enumerate(name) if bit == "1")
+
+
+def group_hypotheses(
+    detections: Sequence[Cell], min_conf: float, iou_thr: float = 0.5
+) -> List[Cell]:
+    """
+    Agrupa deteccions superposades (la mateixa cel·la amb classes diferents) en una sola cel·la
+    amb la classe més probable i la resta com a `alts`. Només crea cel·les noves a partir de
+    deteccions amb confiança >= min_conf; les més febles només hi poden afegir alternatives.
+    """
+    groups: List[Cell] = []
+    for d in sorted(detections, key=lambda c: -c.conf):
+        for g in groups:
+            if _iou(d, g) >= iou_thr:
+                if d.mask != g.mask and all(m != d.mask for m, _ in g.alts):
+                    g.alts = tuple(g.alts) + ((d.mask, round(d.conf, 4)),)
+                break
+        else:
+            if d.conf >= min_conf:
+                groups.append(Cell(d.mask, d.x1, d.y1, d.x2, d.y2, d.conf, ()))
+    return groups
 
 
 def _iou(a: Cell, b: Cell) -> float:
@@ -122,10 +145,26 @@ def cells_to_lines(cells: Sequence[Cell], img_w: int, img_h: int) -> List[Dict[s
         top = _pct(min(c.y1 for c in row) / img_h * 100)
         right = _pct(max(c.x2 for c in row) / img_w * 100)
         bottom = _pct(max(c.y2 for c in row) / img_h * 100)
+        cells_out = []
+        for j, c in enumerate(row):
+            gap = 0
+            if j > 0:
+                dx = c.cx - row[j - 1].cx
+                if dx >= 1.6 * pitch:
+                    gap = min(max(1, round(dx / pitch) - 1), 8)
+            cells_out.append(
+                {
+                    "mask": c.mask,
+                    "conf": round(c.conf, 4),
+                    "alts": [[m, p] for m, p in c.alts][:4],
+                    "spacesBefore": gap,
+                }
+            )
         out.append(
             {
                 "lineIndex": i,
                 "brailleUnicode": text,
+                "cells": cells_out,
                 "boundingBoxPercent": {
                     "top": top,
                     "left": left,
